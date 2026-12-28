@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Breakdown Ticket &amp; SLA Desk · Open MSME</title>
+<meta name="description" content="A free, offline breakdown-complaint desk for AMC and facility-service firms: each complaint becomes a ticket with response and resolution SLA clocks from the client's contract, kept in an append-only hash-chained log, with a per-client SLA adherence report for renewal reviews.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Breakdown &amp; SLA Desk <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Field service · AMC and facility firms · India and the Philippines</p>
+    <h1>Breakdown tickets with the contract's SLA clocks</h1>
+    <p class="lede">Complaints arrive on WhatsApp, calls, missed calls and SMS, get lost, and at renewal time the client disputes whether the response and resolution times were met. This desk turns every complaint into a ticket whose clocks come from that client's contract, keeps every step in an append-only log, and works the adherence report out of that log.</p>
+    <div class="who">
+      <span class="pill">AMC and facility-service firms</span>
+      <span class="pill reg">Your own contract terms · no statute</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>One intake</h3><p>The desk types in each complaint with the time it actually arrived — the WhatsApp timestamp or the missed call in the call log. The tool keeps its own typing-in time beside it and flags a gap of more than 30 minutes.</p></div>
+      <div class="feat"><h3>Clocks from the contract</h3><p>Response and resolution times per priority, in covered hours (weekday hours, holidays) or 24x7, in IST or PHT. The contract is copied into the ticket when it opens, so changing it later cannot rewrite an old ticket.</p></div>
+      <div class="feat"><h3>Auto-assign and escalate</h3><p>Picks the active engineer covering the zone with the fewest open tickets. At the at-risk point and at breach it shows an escalation due and prepares a WhatsApp message to the named contact; it never sends one.</p></div>
+      <div class="feat"><h3>Fix and CSAT</h3><p>Records what was done and the client's 1–5 score, with how the score was obtained. A wrong time or priority is corrected by a new entry; the original stays visible.</p></div>
+      <div class="feat"><h3>Per-client adherence</h3><p>Met ÷ (met + breached), rounded down. Open tickets past due count as breached; not-yet-due, no-SLA and void tickets are shown and left out. CSV and print, with the log's last hash.</p></div>
+      <div class="feat"><h3>Hash-chained log</h3><p>Every entry carries a SHA-256 hash of itself and the entry before it. A changed, removed or reordered entry is found and its position named; a broken file opens read-only.</p></div>
+    </div>
+
+    <h2>A worked example (made up)</h2>
+    <p>Contract: Monday to Friday 09:00–18:00, Saturday 09:00–13:00, Sunday closed, India. P1 promises a response within 2 hours and a fix within 8 hours of covered time.</p>
+    <ol>
+      <li>A WhatsApp arrives on <strong>Saturday 26 December 2026 at 12:15 IST</strong>. Saturday has 45 minutes left until 13:00; Sunday is closed; Monday supplies the other 1 h 15 min. <strong>Response due Monday 28 December 10:15.</strong></li>
+      <li>Resolution: 45 min on Saturday plus 7 h 15 min on Monday. <strong>Fix due Monday 16:15.</strong></li>
+      <li>The engineer is recorded on site at 10:40: response <strong>breached, 25 minutes late</strong>. The fix at 15:50 is <strong>met</strong>, after 7 h 35 min of covered time.</li>
+      <li>Later the engineer's call log shows he phoned in at 10:10. A correction is recorded with that reason: the original 10:40 entry stays in the history, struck through and marked superseded, and the response becomes met. The ticket is counted as "corrected" in the report.</li>
+      <li>With a second P1 complaint (Monday 11:00, response due 13:00, nothing recorded by midnight), the month's response adherence is <strong>1 met of 2 judged = 50.0%</strong>, and the report says one ticket moves that figure by 100 points.</li>
+    </ol>
+    <p>These are the figures the tool printed when this example was typed into it in a browser; the dates are invented.</p>
+
+    <h2>How to run it</h2>
+    <pre tabindex="0"><code>git clone https://github.com/sreenivas-sadhu-prabhakara/breakdown-ticket-sla-desk
+cd breakdown-ticket-sla-desk
+go build .
+./breakdown-ticket-sla-desk -addr 127.0.0.1:8080 -data ./breakdown-ticket-sla-desk-data.json</code></pre>
+    <p>Open the printed address in a browser on the same machine. Needs Go 1.25 or newer to build; the result is one file with no dependencies. Start under Contracts, then Engineers, then log complaints.</p>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It does not receive WhatsApp messages, calls or SMS. There is no telephony or WhatsApp Business API link: someone types each complaint in.</li>
+      <li>It sends nothing. Acknowledgements, engineer briefs, escalations and score requests are prepared as text with a <code>wa.me</code> link that you open and send yourself, then mark sent.</li>
+      <li>No pause or "stop the clock" while waiting on the client, no re-opening of a resolved ticket (open a new one), one covered window per day. If your contract allows clock stops, its figures will read worse here than under the contract.</li>
+      <li>It is one desk on one computer. Two machines cannot share a log.</li>
+      <li>The hash chain shows that a file was edited after the fact; it cannot stop the file's owner from writing a whole new chain. Give the client the last hash printed on each report.</li>
+      <li>The report is this tool's own layout, not any prescribed format, and it does not make anyone compliant with a contract.</li>
+    </ul>
+
+    <h2>Works alongside</h2>
+    <ul>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/amc-renewal-revenue-engine/">AMC Renewal Revenue Engine</a> — the renewal this report feeds.</li>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/doorstep-trust-otp-close/">Doorstep Trust &amp; OTP Close</a> and <a href="https://sreenivas-sadhu-prabhakara.github.io/geo-tagged-visit-proof/">Geo-Tagged Visit Proof</a> — evidence that the engineer was there.</li>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/asset-qr-service-history/">Asset QR Service History</a>, <a href="https://sreenivas-sadhu-prabhakara.github.io/daily-route-job-sequencer/">Daily Route &amp; Job Sequencer</a> and <a href="https://sreenivas-sadhu-prabhakara.github.io/service-van-parts-inventory/">Service-Van Parts Inventory</a>.</li>
+    </ul>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> · MIT licence</span>
+    <span>Nothing leaves your machine.</span>
+  </div>
+</footer>
+<script src="assets/ui.js"></script>
+</body>
+</html>

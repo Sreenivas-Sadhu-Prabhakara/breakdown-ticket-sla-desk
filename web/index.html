@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Breakdown Ticket &amp; SLA Desk · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Breakdown &amp; SLA Desk <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your log is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Field service · AMC and facility firms · India and the Philippines</p>
+    <h1>Breakdown tickets with the contract's SLA clocks</h1>
+    <p class="lede">Every complaint that reaches you by WhatsApp, a call, a missed call or SMS becomes a ticket whose response and resolution clocks come from that client's contract. Every step is kept in an append-only log, and the adherence report for the renewal review is worked out from that log and nothing else.</p>
+    <div class="who">
+      <span class="pill">AMC and facility-service firms</span>
+      <span class="pill reg">Your own contract terms · no statute</span>
+      <span class="pill">Runs on your machine · sends nothing</span>
+    </div>
+  </section>
+
+  <p class="broken" id="broken" role="alert" hidden></p>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="board" aria-pressed="true">Open tickets</button>
+    <button type="button" data-tab="new" aria-pressed="false">New complaint</button>
+    <button type="button" data-tab="ticket" aria-pressed="false">Ticket</button>
+    <button type="button" data-tab="report" aria-pressed="false">SLA report</button>
+    <button type="button" data-tab="contracts" aria-pressed="false">Contracts</button>
+    <button type="button" data-tab="engineers" aria-pressed="false">Engineers</button>
+    <button type="button" data-tab="data" aria-pressed="false">Data &amp; integrity</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── board ───────── -->
+  <section class="card panel" id="panel-board">
+    <h2>Open tickets, worst first</h2>
+    <div class="counts" id="board-counts"></div>
+    <div id="board-list"></div>
+    <p class="empty" id="board-empty" hidden>No open tickets. A complaint that has not been typed in cannot appear here: if one is waiting on a phone, add it under New complaint with the time it arrived.</p>
+    <div class="btnrow"><button class="btn ghost" type="button" id="board-refresh">Refresh the clocks</button></div>
+    <p class="note">Clocks are worked out at <strong id="board-asof"></strong>, from each ticket's own copy of its contract terms, and refresh every minute while this tab is open. Covered time is only the hours the contract covers; a complaint that arrives after hours starts its clock at the next opening. <strong>Met</strong> means the response or fix was recorded at or before the due time; a due time that falls on closing time stays there, so a response that evening is late. The tool sends no message: an escalation is due here, and nobody is told until someone sends it.</p>
+  </section>
+
+  <!-- ───────── new complaint ───────── -->
+  <section class="card panel" id="panel-new" hidden>
+    <h2>Log a new complaint</h2>
+    <p class="empty" id="new-nocontract" hidden>Add the client's contract under Contracts first: the SLA clocks come from it.</p>
+    <form id="new-form" novalidate>
+      <div class="row2">
+        <div class="field">
+          <label for="new-contract">Client contract</label>
+          <select id="new-contract" required></select>
+        </div>
+        <div class="field">
+          <label for="new-priority">Priority</label>
+          <select id="new-priority">
+            <option value="1">P1</option>
+            <option value="2">P2</option>
+            <option value="3">P3</option>
+            <option value="4">P4</option>
+          </select>
+        </div>
+      </div>
+      <p class="terms" id="new-terms"></p>
+      <div class="row2">
+        <div class="field">
+          <label for="new-channel">Arrived by</label>
+          <select id="new-channel">
+            <option value="whatsapp">WhatsApp</option>
+            <option value="call">Phone call</option>
+            <option value="missed-call">Missed call</option>
+            <option value="sms">SMS</option>
+            <option value="email">Email</option>
+            <option value="web-form">Web form</option>
+            <option value="walk-in">Walk-in</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="new-received">Complaint arrived at <span class="hint" id="new-zone"></span></label>
+          <div class="inrow">
+            <input type="datetime-local" id="new-received" required>
+            <button class="btn ghost small" type="button" data-now="new-received">Now</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">The clock starts when the complaint reached you — the time on the WhatsApp message or in the call log — not when it is typed in here. The tool records its own typing-in time separately and shows the gap.</p>
+      <div class="row2">
+        <div class="field">
+          <label for="new-site">Site</label>
+          <input type="text" id="new-site" required placeholder="e.g. Tower B, 3rd floor">
+        </div>
+        <div class="field">
+          <label for="new-zone-name">Zone <span class="hint">used to pick an engineer</span></label>
+          <input type="text" id="new-zone-name" list="zone-list" placeholder="an area your engineers cover">
+          <datalist id="zone-list"></datalist>
+        </div>
+      </div>
+      <div class="field">
+        <label for="new-asset">Asset <span class="hint">optional</span></label>
+        <input type="text" id="new-asset" placeholder="e.g. Lift L2, DG set, chiller 1">
+      </div>
+      <div class="field">
+        <label for="new-problem">What is broken</label>
+        <textarea id="new-problem" rows="3" required placeholder="in the reporter's words"></textarea>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="new-reporter">Reported by <span class="hint">optional</span></label>
+          <input type="text" id="new-reporter">
+        </div>
+        <div class="field">
+          <label for="new-phone">Their phone, with country code <span class="hint">optional</span></label>
+          <input type="text" id="new-phone" inputmode="tel" placeholder="91 … or 63 …">
+        </div>
+      </div>
+      <div class="field">
+        <label for="new-assign">Assign to</label>
+        <select id="new-assign"></select>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Open the ticket</button></div>
+    </form>
+  </section>
+
+  <!-- ───────── one ticket ───────── -->
+  <section class="card panel" id="panel-ticket" hidden>
+    <h2>Ticket</h2>
+    <div class="field">
+      <label for="ticket-pick">Ticket</label>
+      <select id="ticket-pick"></select>
+    </div>
+    <p class="empty" id="ticket-empty">Pick a ticket, or open one from the Open tickets list.</p>
+    <div id="ticket-body" hidden>
+      <div id="ticket-head"></div>
+      <div class="clocks" id="ticket-clocks"></div>
+      <div id="ticket-escalation"></div>
+
+      <div class="acts" id="ticket-acts">
+        <details class="act" id="act-assign">
+          <summary>Assign or reassign</summary>
+          <div class="row2">
+            <div class="field">
+              <label for="assign-engineer">Engineer</label>
+              <select id="assign-engineer"></select>
+            </div>
+            <div class="field">
+              <label for="assign-reason">Why <span class="hint">optional</span></label>
+              <input type="text" id="assign-reason">
+            </div>
+          </div>
+          <div class="btnrow">
+            <button class="btn primary" type="button" id="assign-go">Assign</button>
+            <button class="btn ghost" type="button" id="assign-auto">Pick again by zone</button>
+          </div>
+          <p class="hint">Assigning a ticket does not stop the response clock. Only a recorded response does.</p>
+        </details>
+
+        <details class="act" id="act-respond">
+          <summary>Record the response</summary>
+          <div class="field">
+            <label for="respond-at">Responded at <span class="hint zone-hint"></span></label>
+            <div class="inrow">
+              <input type="datetime-local" id="respond-at">
+              <button class="btn ghost small" type="button" data-now="respond-at">Now</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="respond-note">How <span class="hint">e.g. engineer on site, remote diagnosis by phone — whatever your contract counts as a response</span></label>
+            <input type="text" id="respond-note">
+          </div>
+          <div class="btnrow"><button class="btn primary" type="button" id="respond-go">Record response</button></div>
+        </details>
+
+        <details class="act" id="act-resolve">
+          <summary>Record the fix</summary>
+          <div class="field">
+            <label for="resolve-at">Fixed at <span class="hint zone-hint"></span></label>
+            <div class="inrow">
+              <input type="datetime-local" id="resolve-at">
+              <button class="btn ghost small" type="button" data-now="resolve-at">Now</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="resolve-fix">What was done</label>
+            <textarea id="resolve-fix" rows="2"></textarea>
+          </div>
+          <div class="btnrow"><button class="btn primary" type="button" id="resolve-go">Record fix</button></div>
+        </details>
+
+        <details class="act" id="act-csat">
+          <summary>Record the client's satisfaction score</summary>
+          <div class="row2">
+            <div class="field">
+              <label for="csat-score">Score</label>
+              <select id="csat-score">
+                <option value="">— choose —</option>
+                <option value="5">5 · very happy</option>
+                <option value="4">4</option>
+                <option value="3">3</option>
+                <option value="2">2</option>
+                <option value="1">1 · very unhappy</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="csat-source">How you got it</label>
+              <input type="text" id="csat-source" placeholder="e.g. replied on WhatsApp">
+            </div>
+          </div>
+          <div class="field">
+            <label for="csat-comment">Their comment <span class="hint">optional</span></label>
+            <input type="text" id="csat-comment">
+          </div>
+          <div class="btnrow"><button class="btn primary" type="button" id="csat-go">Record score</button></div>
+        </details>
+
+        <details class="act" id="act-correct">
+          <summary>Correct a recorded time or the priority</summary>
+          <p class="hint">A correction is a new entry. The original stays in the log, the ticket shows both, and the report counts the ticket as corrected.</p>
+          <div class="row2">
+            <div class="field">
+              <label for="correct-field">What is wrong</label>
+              <select id="correct-field">
+                <option value="received">When the complaint arrived</option>
+                <option value="responded">The response time</option>
+                <option value="resolved">The fix time</option>
+                <option value="priority">The priority</option>
+              </select>
+            </div>
+            <div class="field" id="correct-at-field">
+              <label for="correct-at">Correct time <span class="hint zone-hint"></span></label>
+              <input type="datetime-local" id="correct-at">
+            </div>
+            <div class="field" id="correct-priority-field" hidden>
+              <label for="correct-priority">Correct priority</label>
+              <select id="correct-priority">
+                <option value="1">P1</option>
+                <option value="2">P2</option>
+                <option value="3">P3</option>
+                <option value="4">P4</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="correct-reason">Reason and evidence</label>
+            <input type="text" id="correct-reason" placeholder="e.g. call log shows 11:45">
+          </div>
+          <div class="btnrow"><button class="btn primary" type="button" id="correct-go">Record correction</button></div>
+        </details>
+
+        <details class="act" id="act-void">
+          <summary>Void a duplicate or mistaken ticket</summary>
+          <div class="field">
+            <label for="void-reason">Reason</label>
+            <input type="text" id="void-reason" placeholder="e.g. duplicate of T-0012">
+          </div>
+          <div class="btnrow"><button class="btn ghost danger" type="button" id="void-go">Void the ticket</button></div>
+          <p class="hint">A void ticket stays in the log and is counted separately in the report.</p>
+        </details>
+      </div>
+
+      <h3 class="sub">Messages</h3>
+      <p class="hint">The tool prepares the text and a WhatsApp link that opens it on your own phone or WhatsApp Web. It sends nothing. Mark a message sent only after you have sent it.</p>
+      <div class="btnrow" id="notice-buttons">
+        <button class="btn ghost" type="button" data-notice="ack">Acknowledge to the reporter</button>
+        <button class="btn ghost" type="button" data-notice="assign">Brief the engineer</button>
+        <button class="btn ghost" type="button" data-notice="escalate-1">Escalate, level 1</button>
+        <button class="btn ghost" type="button" data-notice="escalate-2">Escalate, level 2</button>
+        <button class="btn ghost" type="button" data-notice="csat">Ask for a score</button>
+      </div>
+      <div id="ticket-notices"></div>
+
+      <h3 class="sub">History, as written to the log</h3>
+      <ol class="timeline" id="ticket-timeline"></ol>
+    </div>
+  </section>
+
+  <!-- ───────── report ───────── -->
+  <section class="card panel" id="panel-report" hidden>
+    <h2>SLA adherence by client</h2>
+    <div class="row3">
+      <div class="field">
+        <label for="report-contract">Client</label>
+        <select id="report-contract"></select>
+      </div>
+      <div class="field">
+        <label for="report-from">Complaints from</label>
+        <input type="date" id="report-from">
+      </div>
+      <div class="field">
+        <label for="report-to">to</label>
+        <input type="date" id="report-to">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="report-go">Work out the report</button>
+      <a class="btn ghost" id="report-csv" href="#" hidden>Download CSV</a>
+      <button class="btn ghost" type="button" id="report-print" hidden>Print</button>
+    </div>
+    <div id="report-out"></div>
+    <p class="note">A ticket belongs to the period of the day its complaint arrived, read in its contract's zone. The percentage is met ÷ (met + breached), rounded <strong>down</strong> to 0.1 so it never reads better than it is. A ticket still open past its due time counts as breached; one not yet due is shown as pending and left out; a priority the contract makes no promise for is shown as "no SLA" and left out; a void ticket is left out and counted. Each ticket is judged on the terms copied into it when it was opened. This report is the tool's own working layout, not any prescribed format.</p>
+  </section>
+
+  <!-- ───────── contracts ───────── -->
+  <section class="card panel" id="panel-contracts" hidden>
+    <h2>Client contracts</h2>
+    <div id="contract-list"></div>
+    <p class="empty" id="contract-empty" hidden>No contracts yet. Type in the response and resolution times from the client's signed contract.</p>
+
+    <h3 class="sub" id="contract-form-title">Add a contract</h3>
+    <form id="contract-form" novalidate>
+      <input type="hidden" id="c-id">
+      <div class="row2">
+        <div class="field">
+          <label for="c-client">Client</label>
+          <input type="text" id="c-client" required>
+        </div>
+        <div class="field">
+          <label for="c-ref">Contract number or clause <span class="hint">optional</span></label>
+          <input type="text" id="c-ref" placeholder="where these terms are written">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="c-zone">Clock zone</label>
+          <select id="c-zone">
+            <option value="IN">India (IST, UTC+05:30)</option>
+            <option value="PH">Philippines (PHT, UTC+08:00)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="c-risk">At-risk point, % of the SLA used <span class="hint">first escalation; 75 is this tool's starting value, not a rule</span></label>
+          <input type="number" id="c-risk" min="1" max="99" step="1" value="75">
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="c-always"> The clock runs 24 hours, 7 days (holidays included)</label>
+
+      <fieldset class="week" id="c-week">
+        <legend>Covered hours <span class="hint">leave a day blank if it is not covered; 24:00 is midnight</span></legend>
+        <div id="c-week-rows"></div>
+      </fieldset>
+      <div class="field" id="c-holidays-field">
+        <label for="c-holidays">Holidays the clock stops on <span class="hint">YYYY-MM-DD, one per line, from the contract's own list</span></label>
+        <textarea id="c-holidays" rows="3" placeholder="2027-01-26"></textarea>
+      </div>
+
+      <fieldset class="week">
+        <legend>Commitments, in covered time <span class="hint">hours (4) or hours:minutes (0:30); blank = no commitment</span></legend>
+        <div id="c-terms-rows"></div>
+      </fieldset>
+
+      <div class="row2">
+        <div class="field">
+          <label for="c-l1-name">Level 1 escalation (at risk): name</label>
+          <input type="text" id="c-l1-name">
+        </div>
+        <div class="field">
+          <label for="c-l1-phone">Level 1 phone, with country code</label>
+          <input type="text" id="c-l1-phone" inputmode="tel">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="c-l2-name">Level 2 escalation (breached): name</label>
+          <input type="text" id="c-l2-name">
+        </div>
+        <div class="field">
+          <label for="c-l2-phone">Level 2 phone, with country code</label>
+          <input type="text" id="c-l2-phone" inputmode="tel">
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="c-save">Save contract</button>
+        <button class="btn ghost" type="button" id="c-new">Clear the form</button>
+      </div>
+      <p class="hint">Saving a change makes a new version. Tickets already opened keep the terms they were opened with, and the tool names any still open.</p>
+    </form>
+  </section>
+
+  <!-- ───────── engineers ───────── -->
+  <section class="card panel" id="panel-engineers" hidden>
+    <h2>Engineers</h2>
+    <div id="engineer-list"></div>
+    <p class="empty" id="engineer-empty" hidden>No engineers yet. Auto-assignment needs at least one active engineer who covers a ticket's zone.</p>
+    <h3 class="sub" id="engineer-form-title">Add an engineer</h3>
+    <form id="engineer-form" novalidate>
+      <input type="hidden" id="g-id">
+      <div class="row2">
+        <div class="field">
+          <label for="g-name">Name</label>
+          <input type="text" id="g-name" required>
+        </div>
+        <div class="field">
+          <label for="g-phone">Phone, with country code <span class="hint">optional</span></label>
+          <input type="text" id="g-phone" inputmode="tel">
+        </div>
+      </div>
+      <div class="field">
+        <label for="g-zones">Zones covered <span class="hint">separated by commas; case, spaces and punctuation are ignored when matching</span></label>
+        <input type="text" id="g-zones" placeholder="e.g. Andheri East, Powai">
+      </div>
+      <label class="check"><input type="checkbox" id="g-active" checked> Active (can be assigned)</label>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save engineer</button>
+        <button class="btn ghost" type="button" id="g-new">Clear the form</button>
+      </div>
+      <p class="hint">Auto-assignment picks, among active engineers who cover the zone, the one holding the fewest open tickets (the earliest added on a tie). If nobody covers the zone the ticket opens unassigned and says so.</p>
+    </form>
+  </section>
+
+  <!-- ───────── data ───────── -->
+  <section class="card panel" id="panel-data" hidden>
+    <h2>Data and integrity</h2>
+    <dl class="facts" id="data-facts"></dl>
+    <div class="btnrow"><button class="btn primary" type="button" id="verify-go">Check the log's hash chain</button></div>
+    <div id="verify-out"></div>
+    <p class="note">Each entry carries a SHA-256 hash of its own content and of the entry before it. Changing, removing or reordering any entry in the file breaks the chain at that point, and this check names where. It cannot stop the owner of the file from writing a whole new chain: to make the log useful in a dispute, give the client the last entry's number and hash with each report (the report prints it), so a rewritten log no longer matches what they hold.</p>
+    <p class="note">Everything stays in the one data file shown above, readable by your own computer account only. It holds reporters' names and phone numbers. Copy that file somewhere safe to back it up; to restore, stop the tool and put the copy back.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Breakdown Ticket &amp; SLA Desk · part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> · MIT licence</span>
+    <span>Nothing leaves this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

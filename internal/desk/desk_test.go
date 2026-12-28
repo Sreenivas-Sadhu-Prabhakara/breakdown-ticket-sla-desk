@@ -304,6 +304,37 @@ func TestAutoAssign(t *testing.T) {
 	}
 }
 
+// Review bug: an escalation sent when the response clock was at risk or
+// breached read as "marked sent" later, when the resolution clock reached the
+// same level, so nobody was told about the resolution.
+func TestEscalationSentForOneClockDoesNotCoverTheOther(t *testing.T) {
+	f := newFixture(t)
+	f.clock("2026-12-28T10:00")
+	tk := f.open("2026-12-28T10:00", 1, "Powai") // response due 12:00, resolution due 18:00 (at risk 16:00)
+	f.clock("2026-12-28T11:30")                  // response at risk
+	must(f.d.MarkSent(must(f.d.PrepareNotice(tk.ID, "escalate-1", f.now)).ID, f.now))
+	f.clock("2026-12-28T12:10") // response breached
+	n := must(f.d.PrepareNotice(tk.ID, "escalate-2", f.now))
+	must(f.d.MarkSent(n.ID, f.now))
+	must(f.d.Respond(tk.ID, f.clock("2026-12-28T12:20"), "on site", f.now))
+
+	f.clock("2026-12-28T16:00") // resolution at risk; the only escalations sent were about the response
+	v := f.d.View(tk, f.now)
+	if v.Escalation != 1 || v.Escalations[1] != "not prepared" {
+		t.Fatalf("resolution at risk: esc %d, level 1 %q; want not prepared", v.Escalation, v.Escalations[1])
+	}
+	n1 := must(f.d.PrepareNotice(tk.ID, "escalate-1", f.now))
+	if got := f.d.View(tk, f.now).Escalations[1]; got != "prepared, not marked sent" {
+		t.Fatalf("after preparing one for the resolution: %q", got)
+	}
+	must(f.d.MarkSent(n1.ID, f.now))
+
+	f.clock("2026-12-28T18:10") // resolution breached; the level 2 sent at 12:10 was about the response
+	if v := f.d.View(tk, f.now); v.Escalation != 2 || v.Escalations[2] != "not prepared" || v.Escalations[1] != "marked sent" {
+		t.Fatalf("resolution breached: esc %d, %q", v.Escalation, v.Escalations)
+	}
+}
+
 func TestNoticesArePreparedNeverSent(t *testing.T) {
 	f := newFixture(t)
 	f.clock("2026-12-28T10:00")

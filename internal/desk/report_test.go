@@ -63,6 +63,11 @@ func TestReportCountsOpenBreachesAndLeavesOutWhatIsNotJudged(t *testing.T) {
 	if strings.Contains(buf.String(), "919820012345") || strings.Count(buf.String(), "\n") != 7 {
 		t.Fatalf("CSV: phone leaked or wrong rows:\n%s", buf.String())
 	}
+	// Review: lateness is wall-clock minutes, not covered minutes; a column
+	// read as covered time overstates a weekend breach many times over.
+	if !strings.Contains(buf.String(), "late_by_wall_clock_min_response,late_by_wall_clock_min_resolution") {
+		t.Fatalf("CSV must say the lateness is wall clock:\n%s", strings.SplitN(buf.String(), "\n", 2)[0])
+	}
 }
 
 func TestPercentRoundsDownNeverUp(t *testing.T) {

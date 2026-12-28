@@ -30,6 +30,7 @@ type Clock struct {
 	LeftMin   int        `json:"leftMin"` // covered minutes left before due, while running
 	LateBy    int        `json:"lateBy"`  // wall-clock minutes past due, when breached
 	Error     string     `json:"error,omitempty"`
+	riskAt    time.Time  // while not done and at risk or breached: when the at-risk point was reached
 }
 
 // clock works out one clock. The rule for met is: the stop happened at or
@@ -67,6 +68,9 @@ func clock(cal Calendar, received time.Time, committed int, stopped *time.Time, 
 		} else {
 			c.State = StateRunning
 		}
+	}
+	if stopped == nil && (c.State == StateAtRisk || c.State == StateBreached) {
+		c.riskAt, _ = cal.Deadline(received, time.Duration(committed)*time.Minute*time.Duration(atRiskPct)/100)
 	}
 	return c
 }
@@ -118,9 +122,22 @@ func (d *Desk) View(t *Ticket, now time.Time) View {
 		}
 	}
 	for level := 1; level <= 2; level++ {
+		// A message counts only if prepared once every clock now at this
+		// level had reached it: one sent about the response does not cover
+		// the resolution reaching the same level later.
+		var since time.Time
+		for _, k := range []Clock{v.Response, v.Resolution} {
+			reached := k.riskAt
+			if level == 2 && k.Deadline != nil {
+				reached = *k.Deadline
+			}
+			if k.Stopped == nil && (k.State == StateBreached || (level == 1 && k.State == StateAtRisk)) && reached.After(since) {
+				since = reached
+			}
+		}
 		v.Escalations[level] = "not prepared"
 		for _, n := range v.NoticeList {
-			if n.Purpose != escalatePurpose(level) {
+			if n.Purpose != escalatePurpose(level) || n.Prepared.Before(since.Truncate(time.Second)) {
 				continue
 			}
 			if n.Sent != nil {

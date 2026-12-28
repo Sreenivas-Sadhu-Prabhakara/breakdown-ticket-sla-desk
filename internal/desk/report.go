@@ -174,7 +174,7 @@ func (r Report) WriteCSV(w io.Writer) error {
 	out := csv.NewWriter(w)
 	_ = out.Write([]string{"contract", "client", "contract_version", "ticket", "priority", "channel", "site", "problem",
 		"received_local", "recorded_local", "logged_after_min", "response_due", "responded", "response_state",
-		"resolution_due", "resolved", "resolution_state", "late_by_min_response", "late_by_min_resolution",
+		"resolution_due", "resolved", "resolution_state", "late_by_wall_clock_min_response", "late_by_wall_clock_min_resolution",
 		"engineer", "csat", "corrections", "void_reason", "zone"})
 	for _, c := range r.Clients {
 		for _, v := range c.Rows {

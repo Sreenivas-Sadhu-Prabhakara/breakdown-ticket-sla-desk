@@ -186,12 +186,19 @@
   $("board-refresh").addEventListener("click", loadBoard);
 
   // ---- new complaint ----
+  var newZone = null; // the zone the arrival time field is being read in
   function newTerms() {
     var c = contractById($("new-contract").value);
+    newZone = c ? c.calendar.zone : null;
     $("new-terms").textContent = c ? termsText(c, +$("new-priority").value) : "";
     $("new-zone").textContent = c ? "(" + c.zoneLabel + ")" : "";
   }
-  $("new-contract").addEventListener("change", newTerms);
+  $("new-contract").addEventListener("change", function () {
+    var c = contractById($("new-contract").value);
+    // a time typed (or "Now") under one contract's zone must not be read in another's
+    if (newZone && c && c.calendar.zone !== newZone && $("new-received").value) { $("new-received").value = ""; flash("The client's clock zone changed, so the arrival time was cleared. Type it again in " + c.zoneLabel + ".", "warn"); }
+    newTerms();
+  });
   $("new-priority").addEventListener("change", newTerms);
 
   document.addEventListener("click", function (e) {
@@ -430,7 +437,7 @@
       if (c.corrected) flags.push(c.corrected + " ticket(s) carry a correction — see each ticket's history");
       if (flags.length) { var ul = el("ul", "hint"); flags.forEach(function (f) { ul.appendChild(el("li", "", f)); }); box.appendChild(ul); }
 
-      var tr = table(["Ticket", "P", "Arrived", "Response", "Resolution", "Score", "Notes"]);
+      var tr = table(["Ticket", "P", "Arrived", "Response (+ late, wall clock)", "Resolution (+ late, wall clock)", "Score", "Notes"]);
       c.rows.forEach(function (v) {
         var notes = [];
         if (v.voided) notes.push("void: " + v.voided.reason);
